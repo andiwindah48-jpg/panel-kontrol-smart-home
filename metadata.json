@@ -1,0 +1,6 @@
+{
+  "name": "Panel Kontrol Smart Home",
+  "description": "Dasbor kontrol sakelar lampu dan pemantauan suhu ruangan real-time berbasis protokol MQTT (WebSocket Secure).",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
