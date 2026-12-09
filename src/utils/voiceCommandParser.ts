@@ -36,8 +36,8 @@ export function parseVoiceCommand(rawTranscript: string): ParsedVoiceAction | nu
     }
   }
 
-  // 2. Lampu 1
-  if (/\b(lampu\s*1|lampu\s*meja|lamp\s*1|light\s*1)\b/.test(text)) {
+  // 2. Lampu 1 (Lampu Lantai)
+  if (/\b(lampu\s*1|lampu\s*lantai|lampu\s*sudut|lamp\s*1|light\s*1)\b/.test(text)) {
     if (wantsOn && !wantsOff) {
       return { type: 'lamp', lampId: 'lampu1', command: 'ON', label: 'Lampu 1 -> ON' };
     }
@@ -46,8 +46,8 @@ export function parseVoiceCommand(rawTranscript: string): ParsedVoiceAction | nu
     }
   }
 
-  // 3. Lampu 2
-  if (/\b(lampu\s*2|lampu\s*sudut|lampu\s*lantai|lamp\s*2|light\s*2)\b/.test(text)) {
+  // 3. Lampu 2 (Lampu Meja Konsol)
+  if (/\b(lampu\s*2|lampu\s*meja|lampu\s*konsol|lamp\s*2|light\s*2)\b/.test(text)) {
     if (wantsOn && !wantsOff) {
       return { type: 'lamp', lampId: 'lampu2', command: 'ON', label: 'Lampu 2 -> ON' };
     }

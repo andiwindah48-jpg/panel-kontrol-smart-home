@@ -6,169 +6,114 @@ export function createWoodFloorTexture(maxAnisotropy: number): THREE.CanvasTextu
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#E5A358';
+  ctx.fillStyle = '#D6A16B';
   ctx.fillRect(0, 0, 512, 512);
 
-  const plankRows = 8;
-  const plankH = 512 / plankRows;
+  // Basketweave / Parquet wood block tiles matching the minimalist living room floor
+  const grid = 4;
+  const cell = 512 / grid;
 
-  for (let row = 0; row < plankRows; row++) {
-    const y = row * plankH;
-    const toneShift = ((row * 37) % 18) - 9;
-    const r = Math.min(255, Math.max(0, 228 + toneShift));
-    const g = Math.min(255, Math.max(0, 160 + Math.round(toneShift * 0.8)));
-    const b = Math.min(255, Math.max(0, 86 + Math.round(toneShift * 0.5)));
+  for (let row = 0; row < grid; row++) {
+    for (let col = 0; col < grid; col++) {
+      const x = col * cell;
+      const y = row * cell;
+      const isHorizontal = (row + col) % 2 === 0;
+      const strips = 4;
+      const stripSize = cell / strips;
 
-    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-    ctx.fillRect(0, y, 512, plankH);
+      for (let s = 0; s < strips; s++) {
+        const shift = (((row * 7 + col * 13 + s * 19) % 16) - 8);
+        const r = Math.min(255, Math.max(0, 214 + shift));
+        const g = Math.min(255, Math.max(0, 160 + Math.round(shift * 0.75)));
+        const b = Math.min(255, Math.max(0, 105 + Math.round(shift * 0.55)));
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
 
-    // Subtle wood grain streaks
-    ctx.strokeStyle = 'rgba(138, 78, 22, 0.10)';
-    ctx.lineWidth = 1;
-    for (let gLine = 0; gLine < 6; gLine++) {
-      const gy = y + 6 + gLine * (plankH / 7);
-      ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.bezierCurveTo(170, gy + 2, 340, gy - 2, 512, gy);
-      ctx.stroke();
+        if (isHorizontal) {
+          ctx.fillRect(x, y + s * stripSize, cell, stripSize);
+          ctx.strokeStyle = 'rgba(115, 72, 34, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x, y + s * stripSize, cell, stripSize);
+        } else {
+          ctx.fillRect(x + s * stripSize, y, stripSize, cell);
+          ctx.strokeStyle = 'rgba(115, 72, 34, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + s * stripSize, y, stripSize, cell);
+        }
+      }
     }
-
-    // Horizontal plank seam
-    ctx.fillStyle = 'rgba(120, 66, 18, 0.35)';
-    ctx.fillRect(0, y, 512, 2);
-
-    // Staggered vertical plank joint
-    const jointX = ((row * 193 + 96) % 440) + 36;
-    ctx.fillRect(jointX, y, 2, plankH);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
+  texture.repeat.set(3, 3);
+  texture.anisotropy = maxAnisotropy;
+  return texture;
+}
+
+export function createBalconyTileTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#D6CFC7';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const step = 64;
+  ctx.strokeStyle = 'rgba(120, 113, 108, 0.32)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 256; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 256);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(256, i);
+    ctx.stroke();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 4);
   texture.anisotropy = maxAnisotropy;
   return texture;
 }
 
 export function createRugTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#6B7280';
-  ctx.fillRect(0, 0, 256, 256);
+  // Cream/warm ivory woven rug base
+  ctx.fillStyle = '#EAE0D5';
+  ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle woven fabric speckles
-  for (let y = 0; y < 256; y += 3) {
-    for (let x = 0; x < 256; x += 3) {
-      const n = ((x * 73 + y * 139) % 29) - 14;
-      const v = 108 + n;
-      ctx.fillStyle = `rgb(${v}, ${v + 2}, ${v + 6})`;
-      ctx.fillRect(x, y, 2, 2);
-    }
-  }
-
-  // Soft woven border trim
-  ctx.strokeStyle = 'rgba(55, 65, 81, 0.45)';
+  // Subtle geometric diamond lattice lines
+  ctx.strokeStyle = '#C7B6A3';
   ctx.lineWidth = 6;
-  ctx.strokeRect(8, 8, 240, 240);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = maxAnisotropy;
-  return texture;
-}
-
-export function createWindowBackdropTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 384;
-  const ctx = canvas.getContext('2d')!;
-
-  // Bright daytime sky gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, 384);
-  skyGrad.addColorStop(0, '#60B5FF');
-  skyGrad.addColorStop(0.65, '#BBE3FF');
-  skyGrad.addColorStop(1, '#E2F4FF');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, 512, 384);
-
-  // Soft clouds
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  const clouds = [
-    [95, 92, 42],
-    [135, 86, 52],
-    [175, 96, 36],
-    [350, 74, 38],
-    [390, 68, 48],
-    [425, 78, 32],
-  ];
-  for (const [cx, cy, r] of clouds) {
+  const step = 64;
+  for (let offset = -512; offset <= 1024; offset += step) {
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(offset, 0);
+    ctx.lineTo(offset + 512, 512);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(offset, 512);
+    ctx.lineTo(offset + 512, 0);
+    ctx.stroke();
   }
 
-  // Stylized leafy green tree silhouettes along bottom of window
-  const clusters = [
-    [55, 340, 58, '#4CAF50'],
-    [115, 315, 66, '#66BB6A'],
-    [175, 348, 52, '#43A047'],
-    [320, 345, 55, '#4CAF50'],
-    [388, 305, 72, '#66BB6A'],
-    [455, 336, 62, '#43A047'],
-  ] as const;
-
-  for (const [cx, cy, r, col] of clusters) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = maxAnisotropy;
-  return texture;
-}
-
-export function createLaptopScreenTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 320;
-  const ctx = canvas.getContext('2d')!;
-
-  const grad = ctx.createLinearGradient(0, 0, 0, 320);
-  grad.addColorStop(0, '#0EA5E9');
-  grad.addColorStop(0.55, '#38BDF8');
-  grad.addColorStop(1, '#1E3A8A');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 320);
-
-  // Minimalist mountain silhouette wallpaper
-  ctx.fillStyle = '#0F172A';
-  ctx.beginPath();
-  ctx.moveTo(0, 290);
-  ctx.lineTo(130, 175);
-  ctx.lineTo(230, 240);
-  ctx.lineTo(345, 130);
-  ctx.lineTo(512, 275);
-  ctx.lineTo(512, 320);
-  ctx.lineTo(0, 320);
-  ctx.closePath();
-  ctx.fill();
-
-  // Snow cap highlight
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
-  ctx.beginPath();
-  ctx.moveTo(345, 130);
-  ctx.lineTo(312, 162);
-  ctx.lineTo(342, 156);
-  ctx.lineTo(372, 166);
-  ctx.closePath();
-  ctx.fill();
+  // Woven outer border
+  ctx.strokeStyle = '#D5C7B8';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(12, 12, 488, 488);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -195,7 +140,7 @@ export function updateAcDisplayTexture(
 ) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Match the sleek matte-white AC chassis panel
+  // Seamless matte white AC panel match
   ctx.fillStyle = '#F8FAFC';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 

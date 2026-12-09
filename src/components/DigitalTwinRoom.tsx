@@ -24,8 +24,8 @@ interface DigitalTwinRoomProps {
   onToggleAcSwing: () => void;
 }
 
-const DEFAULT_CAM_POS = new THREE.Vector3(6.35, 5.1, 6.35);
-const DEFAULT_CAM_TARGET = new THREE.Vector3(-0.1, 1.05, -0.1);
+const DEFAULT_CAM_POS = new THREE.Vector3(6.8, 5.4, 6.8);
+const DEFAULT_CAM_TARGET = new THREE.Vector3(-0.35, 0.85, -0.05);
 const _pointerNdc = new THREE.Vector2();
 
 function detectSoftwareWebGL(): boolean {
@@ -61,7 +61,6 @@ export function DigitalTwinRoom({
   const [hoveredDevice, setHoveredDevice] = useState<TwinDeviceId | null>(null);
   const [webglFallback, setWebglFallback] = useState(false);
 
-  // Sync latest React state into refs so animation loop never tears down WebGL
   const stateRef = useRef({
     lamp1On,
     lamp2On,
@@ -86,17 +85,16 @@ export function DigitalTwinRoom({
   toggleAcRef.current = onToggleAc;
 
   const resetCamRequestedRef = useRef(false);
-  const lamp1KickRef = useRef(0);
+  const lamp1PulseRef = useRef(0);
   const prevLamp1Ref = useRef(lamp1On);
 
   useEffect(() => {
     if (prevLamp1Ref.current !== lamp1On) {
-      lamp1KickRef.current = lamp1On ? -0.1 : 0.08;
+      lamp1PulseRef.current = 0.04;
       prevLamp1Ref.current = lamp1On;
     }
   }, [lamp1On]);
 
-  // Update AC LED canvas texture whenever AC power or room temperature changes
   useEffect(() => {
     handlesRef.current?.updateAcDisplay(acOn, temperature);
   }, [acOn, temperature]);
@@ -135,10 +133,10 @@ export function DigitalTwinRoom({
 
     const scene = new THREE.Scene();
     const darkBgColor = new THREE.Color(0x1e293b);
-    const litBgColor = new THREE.Color(0xdbe3ee);
+    const litBgColor = new THREE.Color(0xeae3da);
     const bgColor = new THREE.Color(0x1e293b);
     scene.background = bgColor;
-    scene.fog = new THREE.FogExp2(0x1e293b, 0.026);
+    scene.fog = new THREE.FogExp2(0x1e293b, 0.022);
     scene.environmentIntensity = 0.16;
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -146,7 +144,7 @@ export function DigitalTwinRoom({
     scene.environment = envTex;
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(34, initWidth / initHeight, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(33, initWidth / initHeight, 0.1, 60);
     camera.position.copy(DEFAULT_CAM_POS);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -155,8 +153,8 @@ export function DigitalTwinRoom({
     controls.dampingFactor = 0.06;
     controls.minPolarAngle = 0.28;
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
-    controls.minDistance = 4.6;
-    controls.maxDistance = 13.5;
+    controls.minDistance = 4.8;
+    controls.maxDistance = 15;
     controls.update();
 
     controls.addEventListener('start', () => {
@@ -173,7 +171,6 @@ export function DigitalTwinRoom({
       renderer.compile(scene, camera);
     }
 
-    // Raycasting for 3D click & hover interaction
     const raycaster = new THREE.Raycaster();
     let pointerDownPos = { x: 0, y: 0 };
     let lastHoverCheck = 0;
@@ -198,7 +195,7 @@ export function DigitalTwinRoom({
     const handlePointerUp = (e: PointerEvent) => {
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
-      if (Math.hypot(dx, dy) > 6) return; // Ignore orbit drag
+      if (Math.hypot(dx, dy) > 6) return;
 
       const hit = pickDevice(e.clientX, e.clientY);
       if (!hit) return;
@@ -235,7 +232,6 @@ export function DigitalTwinRoom({
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
-    // ResizeObserver for responsive container fitting
     const handleResize = () => {
       if (!container) return;
       const w = Math.max(container.clientWidth, 300);
@@ -247,7 +243,6 @@ export function DigitalTwinRoom({
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    // Animation loop state
     let lamp1Anim = stateRef.current.lamp1On ? 1 : 0;
     let lamp2Anim = stateRef.current.lamp2On ? 1 : 0;
     let acOpenAnim = stateRef.current.acOn ? 1 : 0;
@@ -286,28 +281,29 @@ export function DigitalTwinRoom({
 
       const s = stateRef.current;
 
-      // 1. Smoothly damp Lampu 1 (Desk Lamp)
+      // 1. Smoothly damp Lampu 1 (Tall Corner Floor Lamp)
       lamp1Anim = THREE.MathUtils.damp(lamp1Anim, s.lamp1On ? 1 : 0, 7, dt);
-      roomHandles.lamp1Spot.intensity = lamp1Anim * 26;
-      roomHandles.lamp1PointBounce.intensity = lamp1Anim * 9.5;
-      roomHandles.lamp1BulbMat.emissiveIntensity = lamp1Anim * 3.5;
+      roomHandles.lamp1Point.intensity = lamp1Anim * 18;
+      roomHandles.lamp1Spot.intensity = lamp1Anim * 16;
+      roomHandles.lamp1ShadeMat.emissiveIntensity = lamp1Anim * 0.95;
+      roomHandles.lamp1BulbMat.emissiveIntensity = lamp1Anim * 3.0;
 
-      lamp1KickRef.current = THREE.MathUtils.damp(lamp1KickRef.current, 0, 10, dt);
-      roomHandles.lamp1ArmUpperGroup.rotation.z = lamp1KickRef.current;
+      lamp1PulseRef.current = THREE.MathUtils.damp(lamp1PulseRef.current, 0, 10, dt);
+      roomHandles.lamp1Group.scale.setScalar(1 + lamp1PulseRef.current);
 
-      // 2. Smoothly damp Lampu 2 (Floor Corner Lamp)
+      // 2. Smoothly damp Lampu 2 (Console Table Lamp)
       lamp2Anim = THREE.MathUtils.damp(lamp2Anim, s.lamp2On ? 1 : 0, 7, dt);
       roomHandles.lamp2Point.intensity = lamp2Anim * 14;
       roomHandles.lamp2Spot.intensity = lamp2Anim * 12;
       roomHandles.lamp2ShadeMat.emissiveIntensity = lamp2Anim * 0.95;
-      roomHandles.lamp2BulbMat.emissiveIntensity = lamp2Anim * 3.0;
+      roomHandles.lamp2BulbMat.emissiveIntensity = lamp2Anim * 2.8;
 
-      // Room darkness vs illumination: when lamps are OFF, room dims down dramatically
+      // Room darkness vs illumination: when lamps are OFF, room darkens authentically
       const roomIllum = Math.min(1, lamp1Anim * 0.65 + lamp2Anim * 0.65);
-      roomHandles.hemiLight.intensity = 0.14 + roomIllum * 0.42;
-      roomHandles.sunLight.intensity = 0.22 + roomIllum * 0.45;
-      roomHandles.rimLight.intensity = 0.08 + roomIllum * 0.22;
-      scene.environmentIntensity = 0.15 + roomIllum * 0.52;
+      roomHandles.hemiLight.intensity = 0.14 + roomIllum * 0.44;
+      roomHandles.sunLight.intensity = 0.22 + roomIllum * 0.48;
+      roomHandles.rimLight.intensity = 0.08 + roomIllum * 0.24;
+      scene.environmentIntensity = 0.15 + roomIllum * 0.55;
 
       bgColor.copy(darkBgColor).lerp(litBgColor, roomIllum * 0.85);
       scene.background = bgColor;
@@ -315,24 +311,24 @@ export function DigitalTwinRoom({
         scene.fog.color.copy(bgColor);
       }
 
-      // 3. Smoothly damp Split AC Louver & Cool Airflow Animation
+      // 3. Smoothly damp Split AC Louver (rotates around X on back-right wall facing +Z) & Airflow
       acOpenAnim = THREE.MathUtils.damp(acOpenAnim, s.acOn ? 1 : 0, 5.5, dt);
       const swingAngle = s.acSwing
-        ? 0.65 + Math.sin(elapsed * 1.65) * 0.32
-        : 0.72;
-      roomHandles.acLouverPivot.rotation.z = acOpenAnim * swingAngle;
+        ? -(0.65 + Math.sin(elapsed * 1.65) * 0.32)
+        : -0.72;
+      roomHandles.acLouverPivot.rotation.x = acOpenAnim * swingAngle;
 
       if (acOpenAnim > 0.02) {
         roomHandles.acAirflowGroup.visible = true;
         roomHandles.acAirMat.opacity = acOpenAnim * 0.42;
         for (const strip of roomHandles.acAirStrips) {
           const phase = strip.userData.phase as number;
-          const baseZ = strip.userData.baseZ as number;
+          const baseX = strip.userData.baseX as number;
           const progress = (elapsed * 0.9 + phase) % 1;
           const swingShift = s.acSwing ? Math.sin(elapsed * 1.65) * 0.14 : 0;
-          strip.position.x = 0.16 + progress * (0.72 + swingShift);
+          strip.position.x = baseX;
           strip.position.y = -0.06 - progress * (0.52 - swingShift * 0.4);
-          strip.position.z = baseZ;
+          strip.position.z = 0.16 + progress * (0.72 + swingShift);
           const fade = Math.sin(progress * Math.PI);
           strip.scale.setScalar(0.75 + fade * 0.35);
         }
@@ -340,7 +336,7 @@ export function DigitalTwinRoom({
         roomHandles.acAirflowGroup.visible = false;
       }
 
-      // 4. Smooth Camera Preset Reset
+      // 4. Smooth Camera Reset
       if (resetCamRequestedRef.current) {
         camera.position.x = THREE.MathUtils.damp(camera.position.x, DEFAULT_CAM_POS.x, 6, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, DEFAULT_CAM_POS.y, 6, dt);
@@ -391,9 +387,9 @@ export function DigitalTwinRoom({
 
   const hoveredLabel =
     hoveredDevice === 'lampu1'
-      ? `Klik untuk ${lamp1On ? 'matikan' : 'nyalakan'} Lampu 1 (Lampu Meja)`
+      ? `Klik untuk ${lamp1On ? 'matikan' : 'nyalakan'} Lampu 1 (Lampu Lantai)`
       : hoveredDevice === 'lampu2'
-        ? `Klik untuk ${lamp2On ? 'matikan' : 'nyalakan'} Lampu 2 (Lampu Sudut)`
+        ? `Klik untuk ${lamp2On ? 'matikan' : 'nyalakan'} Lampu 2 (Lampu Meja)`
         : hoveredDevice === 'ac'
           ? `Klik untuk ${acOn ? 'matikan' : 'nyalakan'} AC`
           : null;
@@ -401,13 +397,13 @@ export function DigitalTwinRoom({
   return (
     <section
       aria-label="Digital Twin 3D Ruangan Smart Home"
-      className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-[#EEF2F6]"
+      className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-[#1E293B]"
     >
       {/* Minimal Top-Left Title & Hint */}
       <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 z-10 flex flex-wrap items-center justify-between gap-2">
         <div className="rounded-lg border border-slate-200/90 bg-white/95 px-3 py-1.5 shadow-xs">
           <div className="text-xs font-semibold text-slate-900">
-            Digital Twin 3D · Ruang Kerja Minimalis
+            Digital Twin 3D · Ruang Tamu Minimalis
           </div>
           <div className="text-[11px] text-slate-500">
             {hoveredLabel ?? 'Seret untuk memutar · Klik lampu atau AC di 3D'}
@@ -429,10 +425,10 @@ export function DigitalTwinRoom({
 
       {/* Dedicated WebGL Mount Container or Graceful Fallback */}
       {webglFallback ? (
-        <div className="flex h-[480px] sm:h-[580px] w-full flex-col items-center justify-center bg-[#EEF2F6] p-6">
+        <div className="flex h-[480px] sm:h-[580px] w-full flex-col items-center justify-center bg-[#F4EDE4] p-6">
           <img
-            src="/assets/aistudio/Minimalist_Isometric_Home_Office_bc4fd2cd.png"
-            alt="Pratinjau ruangan minimalis Smart Home"
+            src="/assets/aistudio/watermarked_img_2633109184148795271_0ee1f4ee.jpg"
+            alt="Pratinjau ruang tamu minimalis dengan balkon"
             referrerPolicy="no-referrer"
             className="max-h-96 w-auto rounded-lg object-contain"
           />
